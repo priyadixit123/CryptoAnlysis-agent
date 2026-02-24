@@ -1,0 +1,186 @@
+ Crypto AI Trading Analysis Bot workflow in n8n
+
+ Workflow working: 
+1. Get 3 different timeframe candle data (15m, 1h, 1d)
+2. Merge them
+3. Scrape crypto news
+4. Run AI sentiment analysis
+5. Combine technical + sentiment data
+6. Generate final AI analysis
+7. Send result to Telegram
+
+ 
+--------------------------------------------------------------------------------------
+
+ WORKFLOW EXPLANATION (Step-by-step)
+
+1️⃣ Telegram Trigger
+
+Node: Telegram Trigger
+Purpose: When you send a command like `/btc` in Telegram, workflow starts.
+It extracts the coin symbol.
+
+
+
+2️⃣ Format the ticker
+
+Node: Function
+Converts message to uppercase
+Example:
+
+  
+  btc → BTCUSDT
+  
+
+
+
+3️⃣ Get Candle Data (3 Timeframes)
+
+Three HTTP Request nodes:
+
+ 15m candles
+1h candles
+ 1d candles
+
+Using Binance API:
+
+
+https://api.binance.com/api/v3/klines
+
+
+Parameters:
+
+symbol=BTCUSDT
+interval=15m / 1h / 1d
+limit=50
+
+This gives OHLC data.
+
+
+
+4️⃣ Combine All Candles
+
+Use Merge node
+Mode: Combine
+
+This merges:
+
+* 15m
+* 1h
+* 1d
+
+Now you have full multi-timeframe data.
+
+
+
+5️⃣ Scrape News
+
+HTTP Request node
+ Use CryptoPanic or NewsAPI
+
+Example:
+
+
+https://cryptopanic.com/api/v1/posts/?auth_token=YOUR_API&currencies=BTC
+
+
+
+
+6️⃣ Sentiment Analysis
+
+OpenAI node (Chat model)
+Prompt like:
+
+
+Analyze sentiment of these crypto news headlines.
+Return: bullish / bearish / neutral with short explanation.
+
+
+
+
+ 7️⃣ Combine News + Technical Data
+
+Merge node again
+ Combine:
+
+   Candle summary
+   Sentiment result
+
+
+
+ 8️⃣ Final AI Analysis
+
+Another OpenAI node:
+
+Prompt:
+
+
+Using technical data and sentiment, generate:
+- Trend direction
+- Support & Resistance
+- Buy/Sell suggestion
+- Risk level
+- Short reasoning
+
+
+
+
+9️⃣ Send to Telegram
+
+ Telegram Send Message node
+ Sends formatted AI response back to you.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## 🛠 HOW TO BUILD THIS IN N8N
+
+1. Open n8n
+2. Click "New Workflow"
+3. Add nodes in this order:
+
+
+Telegram Trigger
+↓
+Function (Format Symbol)
+↓
+HTTP 15m
+HTTP 1h
+HTTP 1d
+↓
+Merge Candles
+↓
+HTTP News
+↓
+OpenAI Sentiment
+↓
+Merge All
+↓
+OpenAI Final Analysis
+↓
+Telegram Send
+
+
+--------------------------------------------------------------------------------------------------------
+
+ ## IMPORTABLE N8N WORKFLOW JSON
+
+You can copy this and import via:
+n8n → Import → Paste JSON
+
+ Replace:
+
+ TELEGRAM_BOT_TOKEN
+ OPENAI_API_KEY
+ NEWS_API_KEY
+--------------------------------------------------------------------------------------------------------------
+
+OUTPUT:
+This workflow will:
+
+* Type `/btc`
+* It fetches BTC candles
+* Analyzes news sentiment
+* AI creates technical + sentiment report
+* Sends you trading summary in Telegram
+
+
