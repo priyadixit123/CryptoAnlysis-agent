@@ -1,0 +1,164 @@
+{
+  "name": "Crypto AI Analysis Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"]
+      },
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_BOT_TOKEN",
+          "name": "Telegram API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const text = $json.message.text.replace('/', '').toUpperCase();\nreturn [{ json: { symbol: text + 'USDT', chatId: $json.message.chat.id } }];"
+      },
+      "name": "Format Symbol",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.binance.com/api/v3/klines",
+        "method": "GET",
+        "queryParametersUi": {
+          "parameter": [
+            { "name": "symbol", "value": "={{$json.symbol}}" },
+            { "name": "interval", "value": "15m" },
+            { "name": "limit", "value": "50" }
+          ]
+        }
+      },
+      "name": "15m Candles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [600, 150]
+    },
+    {
+      "parameters": {
+        "url": "https://api.binance.com/api/v3/klines",
+        "method": "GET",
+        "queryParametersUi": {
+          "parameter": [
+            { "name": "symbol", "value": "={{$json.symbol}}" },
+            { "name": "interval", "value": "1h" },
+            { "name": "limit", "value": "50" }
+          ]
+        }
+      },
+      "name": "1h Candles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.binance.com/api/v3/klines",
+        "method": "GET",
+        "queryParametersUi": {
+          "parameter": [
+            { "name": "symbol", "value": "={{$json.symbol}}" },
+            { "name": "interval", "value": "1d" },
+            { "name": "limit", "value": "50" }
+          ]
+        }
+      },
+      "name": "1d Candles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [600, 450]
+    },
+    {
+      "parameters": {
+        "mode": "combine"
+      },
+      "name": "Merge Candles",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2,
+      "position": [800, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/everything",
+        "method": "GET",
+        "queryParametersUi": {
+          "parameter": [
+            { "name": "q", "value": "={{$json.symbol}}" },
+            { "name": "apiKey", "value": "NEWS_API_KEY" }
+          ]
+        }
+      },
+      "name": "Get News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Analyze sentiment of this crypto news and respond bullish, bearish or neutral with short reason: {{$json}}"
+          }
+        ]
+      },
+      "name": "Sentiment Analysis",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [1200, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_API_KEY",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Using technical data and sentiment, generate a trading analysis with trend, support, resistance and suggestion: {{$json}}"
+          }
+        ]
+      },
+      "name": "Final AI Analysis",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [1400, 300],
+      "credentials": {
+        "openAiApi": {
+          "id": "OPENAI_API_KEY",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$json.chatId}}",
+        "text": "={{$json}}"
+      },
+      "name": "Send to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [1600, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "TELEGRAM_BOT_TOKEN",
+          "name": "Telegram API"
+        }
+      }
+    }
+  ],
+  "connections": {}
+}
